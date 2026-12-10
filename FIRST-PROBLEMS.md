@@ -1,6 +1,6 @@
 # First problems
 
-Three real gaps, not exercises. Each comes from ADR-0059 (condition monitoring, built-in test and usage) and the design that specifies its remaining-life kind, `DESIGN-2026-11-11-remaining-life-output-kind.md`. Both are in openddil-contracts under `decisions/`, on branch `docs/rul-output-kind-spec`, which is open as a draft pull request and not yet on `main`. Read ADR-0059 §4 and the design before you start: they say what each piece must be, and what it must not claim.
+Three real gaps, not exercises. Each comes from ADR-0059 (condition monitoring, built-in test and usage) and the design that specifies its remaining-life kind, `DESIGN-2026-11-11-remaining-life-output-kind.md`. Both are in openddil-contracts under `decisions/`, on `main`. Read ADR-0059 §4 and the design before you start: they say what each piece must be, and what it must not claim.
 
 Each problem lists:
 - its inputs;
@@ -10,9 +10,14 @@ Each problem lists:
 
 "Public" means openddil-tactical-agents, through a pull request. "Overlay" means your private overlay (`tools/init-overlay.sh`).
 
-**Where to branch from.** openddil-tactical-agents branch `algorithms-ports`, open as a draft pull request: the runtime, the replay harness and the ported units are there, not yet on `master`. Problem 1 starts from branch `rul-scoring`, which sits on top of it. Once they merge, merge `master` into your branch. Never rebase a branch you've pushed: someone may already have built on it, and a rebase rewrites what they built on.
+**Where to branch from.** openddil-tactical-agents `master`: the runtime, the replay harness and the ported units are there. Merge `master` into your branch to pick up later changes. Problem 1 is the one exception for now; see "Unmerged work" below. Never rebase a branch you've pushed: someone may already have built on it, and a rebase rewrites what they built on.
 
 **Start with problem 1, the scoring metrics.** It needs nothing that isn't already here. Problem 2 needs a kind to be accepted. Problem 3 needs data that is being recorded now.
+
+**Unmerged work.** Everything else these problems use is on openddil-tactical-agents `master` or openddil-contracts `main`. One problem still needs an unmerged branch:
+- Problem 1: the scoring skeleton (`scoring/rul.py`, `scoring/README.md`, `tests/test_rul_scoring.py`) is on openddil-tactical-agents branch `rul-scoring`, open as draft pull request #4 and up to date with `master`. Start your branch from `rul-scoring`. When #4 merges, merge `master` into your branch and work from `master` from then on.
+
+Not needed by any problem, but related: branch `element-recorded-envelopes` (draft pull request #5) lets the replay compare envelope units over recorded envelopes. Problem 3's script reads the recorded files directly. Problem 2 waits on a ruling (below), not on a branch.
 
 ---
 
@@ -42,7 +47,7 @@ The ADR and the design assert no definition of their own. Each metric is impleme
 - The existing 20 tests still pass, except the stub tests, which the real metrics replace.
 
 **Files.**
-- Public: openddil-tactical-agents branch `rul-scoring`:
+- Public: openddil-tactical-agents (where to start: "Unmerged work" above):
   - `scoring/rul.py`;
   - `scoring/README.md`;
   - `tests/test_rul_scoring.py`;
@@ -118,7 +123,7 @@ They have never been set against a measured temperature: the unit's `measured.ba
 - **The system is simulated.** Calibrating against it calibrates against the simulator's temperature model. The deliverable is the method, plus parameters with a stated basis, not fielded values.
 
 **Scope.**
-- A reproducible calibration script that reads the element topic's recorded files and builds a temperature series per element, from `observed_at_ns`. The runtime roles for reading envelopes (`element_values`, `observed_at_ns`) are on the openddil-tactical-agents branch `algorithms-ports`. This kit's `harness/` predates them.
+- A reproducible calibration script that reads the element topic's recorded files and builds a temperature series per element, from `observed_at_ns`. The runtime roles for reading envelopes (`element_values`, `observed_at_ns`) are on openddil-tactical-agents `master`. This kit's `harness/` predates them.
 - Characterise the distribution of temperatures and of rates per element.
 - Choose a rate threshold for a declared false-alarm budget. The recording has no known runaway, so every alert on it is false.
 - Measure detection on injected synthetic runaways, declared as synthetic.
