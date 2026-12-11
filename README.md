@@ -6,7 +6,7 @@ This kit lets you write an analytic unit and run it against a recording of a two
 
 You are a contributor to openddil-tactical-agents from your first day: your work goes into the public repository through pull requests, reviewed like anyone else's.
 
-1. Fork or clone openddil-tactical-agents and install the hooks in that clone, before your first commit (see "Where your work goes"). Work from branch `algorithms-ports`, not `master`. It is open as a draft pull request and holds the runtime contract, the replay harness and the ported units. This kit's `harness/` is that branch's runtime. Base your branches on it until it merges.
+1. Fork or clone openddil-tactical-agents and install the hooks in that clone, before your first commit (see "Where your work goes"). Work from `master`: it holds the runtime contract, the replay harness and the ported units. Branch from `master`, and merge `master` into your branch to pick up later changes. This kit's `harness/` is that runtime as of an earlier commit on `master` (`TA_REF` in `tools/init-overlay/pins.env`); where the two differ, `master` is the reference. Every problem in `FIRST-PROBLEMS.md` starts from `master`.
 2. Fetch the recording and check it ("Get the recording"). It isn't in git.
 3. Run the template's tests and one replay ("Run it"). Both should pass on a fresh machine.
 4. Read `DATA.md`, so you know what the recording holds and what it doesn't.
@@ -17,8 +17,8 @@ You are a contributor to openddil-tactical-agents from your first day: your work
 
 | path | what |
 |---|---|
-| `data/` | The recording to date, by edge. Not in git: it comes from release `recording-rev30` ("Get the recording"). See `DATA.md` for what it holds and, more importantly, what it doesn't. |
-| `SHA256SUMS` | The checksums of the recording's two tarballs and of every file in them. |
+| `data/` | The recording, by edge, plus its manifest. Not in git: it comes from release `recording-rev45-20261128` ("Get the recording"). See `DATA.md` for what it holds and, more importantly, what it doesn't. |
+| `SHA256SUMS` | The checksums of the recording's three tarballs and of every file in them. `SHA256SUMS.recording-rev30` holds the older recording's. |
 | `harness/` | The runtime your unit runs under, and the replay tool. It's the same code the edge runner uses, less the one module that connects to the broker. |
 | `template/speed_watch/` | A small working unit: its `unit.yaml` and its Python. Copy this to start. |
 | `template/tests/` | That unit's tests. They run with no network. |
@@ -27,20 +27,31 @@ You are a contributor to openddil-tactical-agents from your first day: your work
 
 ## Get the recording
 
-The recording is too big for git, so it's attached to a release of this repository, one tarball per edge. From the kit's root (on Windows, in Git Bash):
+The recording is too big for git, so it's attached to a release of this repository: one tarball per edge, and a small one with the manifest. From the kit's root (on Windows, in Git Bash):
 
 ```
-gh release download recording-rev30 --repo edgy-solutions/openddil-starter-kit
+bash tools/get-recording.sh
+```
+
+The script downloads release `recording-rev45-20261128`, unpacks it into `data/` and checks every file against the `SHA256SUMS` committed here. It refuses to unpack over an existing `data/`. By hand, it is:
+
+```
+gh release download recording-rev45-20261128 --repo edgy-solutions/openddil-starter-kit --pattern 'data-*.tar'
 tar -xf data-edge-01.tar
 tar -xf data-edge-02.tar
+tar -xf data-meta.tar
 sha256sum -c SHA256SUMS
 ```
 
-Every line of the check should end `OK`. If one doesn't, download again before you trust anything the replay says. The tarballs can be deleted afterwards. A later recording comes as a new release, with its own sums.
+Every line of the check should end `OK`. If one doesn't, download again before you trust anything the replay says. The tarballs can be deleted afterwards.
+
+**Which recording this is.** Revision 45 of the two-edge test system, recorded from 2026-11-28 19:32 UTC to 2026-12-05 14:21 UTC: six days and nineteen hours. The two edges ran chart revision 45 throughout. `data/MANIFEST.md` describes the capture, and `DATA.md` says what it holds.
+
+**The older recording** is still published, as release `recording-rev30` (recorded 2026-11-08 to 2026-11-11, two tarballs). To use it instead, move `data/` aside and run `bash tools/get-recording.sh recording-rev30`; its sums are in `SHA256SUMS.recording-rev30`.
 
 ## Cutting a recording
 
-A recording is cut from a test system's broker by whoever maintains this kit. It's published as a release named for the system revision it was recorded at, such as `recording-rev30`, with one tarball per edge and a new `SHA256SUMS`. Before a cut is published, `tools/scan-recording.sh` runs over its tarballs (Git Bash on Windows, with the kit's venv):
+A recording is cut from a test system's broker by whoever maintains this kit. It's published as a release named for the system revision it was recorded at and the date the recording starts, such as `recording-rev45-20261128`, with one tarball per edge, a tarball for the manifest, and a new `SHA256SUMS` committed here. The previous `SHA256SUMS` is kept as `SHA256SUMS.<previous release>`. Before a cut is published, `tools/scan-recording.sh` runs over its tarballs (Git Bash on Windows, with the kit's venv):
 
 ```
 PYTHON=.venv/bin/python bash tools/scan-recording.sh --terms <terms-file> --patterns <patterns-file> data-edge-01.tar data-edge-02.tar
