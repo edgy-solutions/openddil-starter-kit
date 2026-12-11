@@ -6,7 +6,7 @@ This kit lets you write an analytic unit and run it against a recording of a two
 
 You are a contributor to openddil-tactical-agents from your first day: your work goes into the public repository through pull requests, reviewed like anyone else's.
 
-1. Fork or clone openddil-tactical-agents and install the hooks in that clone, before your first commit (see "Where your work goes"). Work from `master`: it holds the runtime contract, the replay harness and the ported units. Branch from `master`, and merge `master` into your branch to pick up later changes. This kit's `harness/` is that runtime as of an earlier commit on `master` (`TA_REF` in `tools/init-overlay/pins.env`); where the two differ, `master` is the reference. The one problem that still needs an unmerged branch says so in `FIRST-PROBLEMS.md`, under "Unmerged work".
+1. Fork or clone openddil-tactical-agents and install the hooks in that clone, before your first commit (see "Where your work goes"). Work from `master`: it holds the runtime contract, the replay harness and the ported units. Branch from `master`, and merge `master` into your branch to pick up later changes. This kit's `harness/` is that runtime as of an earlier commit on `master` (`TA_REF` in `tools/init-overlay/pins.env`); where the two differ, `master` is the reference. Every problem in `FIRST-PROBLEMS.md` starts from `master`.
 2. Fetch the recording and check it ("Get the recording"). It isn't in git.
 3. Run the template's tests and one replay ("Run it"). Both should pass on a fresh machine.
 4. Read `DATA.md`, so you know what the recording holds and what it doesn't.

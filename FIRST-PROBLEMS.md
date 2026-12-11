@@ -10,14 +10,15 @@ Each problem lists:
 
 "Public" means openddil-tactical-agents, through a pull request. "Overlay" means your private overlay (`tools/init-overlay.sh`).
 
-**Where to branch from.** openddil-tactical-agents `master`: the runtime, the replay harness and the ported units are there. Merge `master` into your branch to pick up later changes. Problem 1 is the one exception for now; see "Unmerged work" below. Never rebase a branch you've pushed: someone may already have built on it, and a rebase rewrites what they built on.
+**Where to branch from.** openddil-tactical-agents `master`: the runtime, the replay harness and the ported units are there. Merge `master` into your branch to pick up later changes. Never rebase a branch you've pushed: someone may already have built on it, and a rebase rewrites what they built on.
 
 **Start with problem 1, the scoring metrics.** It needs nothing that isn't already here. Problem 2 needs a kind to be accepted. Problem 3 needs data that is being recorded now.
 
-**Unmerged work.** Everything else these problems use is on openddil-tactical-agents `master` or openddil-contracts `main`. One problem still needs an unmerged branch:
-- Problem 1: the scoring skeleton (`scoring/rul.py`, `scoring/README.md`, `tests/test_rul_scoring.py`) is on openddil-tactical-agents branch `rul-scoring`, open as draft pull request #4 and up to date with `master`. Start your branch from `rul-scoring`. When #4 merges, merge `master` into your branch and work from `master` from then on.
+**What is merged.** Everything these problems use is on openddil-tactical-agents `master` or openddil-contracts `main`:
+- the scoring skeleton for problem 1 (`scoring/rul.py`, `scoring/README.md`, `tests/test_rul_scoring.py`), from the former branch `rul-scoring`;
+- the replay's envelope comparison over recorded envelopes, from the former branch `element-recorded-envelopes`. No problem needs it; problem 3's script reads the recorded files directly.
 
-Not needed by any problem, but related: branch `element-recorded-envelopes` (draft pull request #5) lets the replay compare envelope units over recorded envelopes. Problem 3's script reads the recorded files directly. Problem 2 waits on a ruling (below), not on a branch.
+Problem 2 waits on a ruling (below), not on a branch.
 
 ---
 
@@ -47,7 +48,7 @@ The ADR and the design assert no definition of their own. Each metric is impleme
 - The existing 20 tests still pass, except the stub tests, which the real metrics replace.
 
 **Files.**
-- Public: openddil-tactical-agents (where to start: "Unmerged work" above):
+- Public: openddil-tactical-agents, branched from `master`:
   - `scoring/rul.py`;
   - `scoring/README.md`;
   - `tests/test_rul_scoring.py`;
