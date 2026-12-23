@@ -36,7 +36,7 @@ fetch_recording
 
 
 def _tar(members) -> bytes:
-    """members: list of (name, kind, payload); kind is file, sym, hard, dev or fifo."""
+    """members: list of (name, kind, payload); kind is file, sym, hard, dev, fifo or dir."""
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w", format=tarfile.GNU_FORMAT) as t:
         for name, kind, payload in members:
@@ -47,7 +47,8 @@ def _tar(members) -> bytes:
                 t.addfile(info, io.BytesIO(payload))
                 continue
             info.type = {"sym": tarfile.SYMTYPE, "hard": tarfile.LNKTYPE,
-                         "dev": tarfile.CHRTYPE, "fifo": tarfile.FIFOTYPE}[kind]
+                         "dev": tarfile.CHRTYPE, "fifo": tarfile.FIFOTYPE,
+                         "dir": tarfile.DIRTYPE}[kind]
             if kind in ("sym", "hard"):
                 info.linkname = payload
             t.addfile(info)
@@ -84,6 +85,13 @@ def test_a_good_archive_unpacks_as_before(tmp_path):
     assert not (target / "data-x.tar").exists()
 
 
+def test_a_dot_slash_member_under_data_unpacks(tmp_path):
+    body = b"edge bytes"
+    r, target = _run(tmp_path, _tar([("./data/edge-01/a.gz", "file", body)]))
+    assert r.returncode == 0, r.stderr
+    assert (target / "data/edge-01/a.gz").read_bytes() == body
+
+
 @pytest.mark.parametrize("members,why", [
     ([("../outside.txt", "file", b"x")], "leaves the target"),
     ([("/abs-outside.txt", "file", b"x")], "absolute"),
@@ -104,10 +112,14 @@ def test_a_good_archive_unpacks_as_before(tmp_path):
     ([("database/x.gz", "file", b"x")], "outside data/"),
     ([("data/up", "sym", "../tools")], "points outside data/"),
     ([("data/h", "hard", ".git/config")], "points outside data/"),
+    # data itself as a link: everything "under data/" would land where it points.
+    ([("data", "sym", "tools"), ("data/x.gz", "file", b"x")], "points outside data/"),
+    # A "./" entry for the archive's root is not in data/, so it stops the fetch too.
+    ([("./", "dir", ""), ("./data/x.gz", "file", b"x")], "outside data/"),
 ], ids=["dotdot", "absolute", "inner-dotdot", "symlink-up-then-file", "symlink-abs",
         "hardlink-out", "device-after-good-member", "fifo", "link-chain-out",
         "file-under-inside-link", "git-hook", "over-a-tracked-file", "data-prefix-lookalike",
-        "symlink-to-sibling", "hardlink-to-git-config"])
+        "symlink-to-sibling", "hardlink-to-git-config", "data-is-a-symlink", "dot-root-entry"])
 def test_a_hostile_archive_is_refused_whole_and_nothing_is_written(tmp_path, members, why):
     r, target = _run(tmp_path, _tar(members))
     assert r.returncode == 1
