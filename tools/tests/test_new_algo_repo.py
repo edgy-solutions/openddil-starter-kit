@@ -345,8 +345,9 @@ def test_a_checksum_mismatch_stops(rig):
     rig["fake"].assets["data-edge-02.tar"] = _tar({"data/edge-02/raw-sensor-stream.1-2.gz": b"tampered"})
     r = _run(rig, "alice/algos")
     assert r.returncode == 1
-    assert "STOP: the recording doesn't match" in r.stderr
-    assert "stopped at: fetch and check recording" in r.stderr or "STOP" in r.stderr
+    assert "doesn't match its sum" in r.stderr
+    assert "STOP: nothing was unpacked" in r.stderr
+    assert not (rig["work"] / "algos" / "data").exists()
 
 
 def test_a_release_with_its_own_sums_is_checked_against_them(rig):

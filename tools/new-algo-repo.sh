@@ -419,8 +419,86 @@ PY
     if [ -e "$t" ]; then tars+=("$t"); fi
   done
   [ ${#tars[@]} -gt 0 ] || die "no .tar files in recording $recording"
-  for t in "${tars[@]}"; do tar -xf "$t"; done
   [ -f "$sums" ] || die "no SHA256SUMS to check the recording against"
+  # Check each archive's own sum, then every member's path, before anything is unpacked.
+  "${PY[@]}" - "$(native "$sums")" "${tars[@]}" <<'PY' || die "STOP: nothing was unpacked. Delete the .tar files and download again before trusting any replay"
+import hashlib, os, posixpath, sys, tarfile
+
+sums, tars = sys.argv[1], sys.argv[2:]
+want = {}
+for line in open(sums, encoding="utf-8"):
+    parts = line.rstrip("\r\n").split(None, 1)
+    if len(parts) == 2 and len(parts[0]) == 64:
+        want[parts[1].lstrip("*")] = parts[0]
+
+def stop(msg):
+    print(msg, file=sys.stderr)
+    sys.exit(1)
+
+for t in tars:
+    name = os.path.basename(t)
+    if name not in want:
+        stop(f"{name} has no sum in {os.path.basename(sums)}")
+    h = hashlib.sha256()
+    with open(t, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    if h.hexdigest() != want[name]:
+        stop(f"{name} doesn't match its sum in {os.path.basename(sums)}")
+
+def inside(path):
+    return path != ".." and not path.startswith("../") and not path.startswith("/")
+
+# A recording is data/ and nothing else. The sums travel with the archives, so
+# they don't vouch for them: a member anywhere else in the checkout (a git
+# hook, a tool) is refused.
+def in_data(path):
+    return path == "data" or path.startswith("data/")
+
+for t in tars:
+    with tarfile.open(t) as tf:
+        for m in tf:
+            name = m.name.replace("\\", "/")
+            if name.startswith("/") or (len(name) > 1 and name[1] == ":"):
+                stop(f"{t}: member {m.name!r} has an absolute path")
+            norm = posixpath.normpath(name)
+            if ".." in name.split("/") or not inside(norm):
+                stop(f"{t}: member {m.name!r} leaves the target folder")
+            if not in_data(norm):
+                stop(f"{t}: member {m.name!r} is outside data/")
+            if m.issym() or m.islnk():
+                link = m.linkname.replace("\\", "/")
+                if link.startswith("/") or (len(link) > 1 and link[1] == ":"):
+                    stop(f"{t}: link {m.name!r} points to an absolute path")
+                base = posixpath.dirname(norm) if m.issym() else ""
+                dest = posixpath.normpath(posixpath.join(base, link))
+                if not inside(dest):
+                    stop(f"{t}: link {m.name!r} points outside the target folder")
+                if not in_data(dest):
+                    stop(f"{t}: link {m.name!r} points outside data/")
+            elif not (m.isreg() or m.isdir()):
+                stop(f"{t}: member {m.name!r} is a device or other special file")
+            real = os.path.realpath(norm)
+            if os.path.commonpath([real, os.path.realpath(".")]) != os.path.realpath("."):
+                stop(f"{t}: member {m.name!r} resolves outside the target folder")
+
+# No member may sit under a link the archives themselves create: a chain of
+# links can each look harmless and still lead out of the folder.
+links, seen = set(), []
+for t in tars:
+    with tarfile.open(t) as tf:
+        for m in tf:
+            norm = posixpath.normpath(m.name.replace("\\", "/"))
+            seen.append((t, m.name, norm))
+            if m.issym() or m.islnk():
+                links.add(norm)
+for t, raw, norm in seen:
+    parts = norm.split("/")
+    for i in range(1, len(parts)):
+        if "/".join(parts[:i]) in links:
+            stop(f"{t}: member {raw!r} sits under a link in the archive")
+PY
+  for t in "${tars[@]}"; do tar -xf "$t"; done
   if [ "$sums" != SHA256SUMS ]; then cp "$sums" SHA256SUMS.recording; sums=SHA256SUMS.recording; fi
   if ! "${SUMCHECK[@]}" "$sums"; then
     die "STOP: the recording doesn't match $sums. Delete data/ and the .tar files and download again before trusting any replay"
