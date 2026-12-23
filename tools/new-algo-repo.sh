@@ -449,6 +449,12 @@ for t in tars:
 def inside(path):
     return path != ".." and not path.startswith("../") and not path.startswith("/")
 
+# A recording is data/ and nothing else. The sums travel with the archives, so
+# they don't vouch for them: a member anywhere else in the checkout (a git
+# hook, a tool) is refused.
+def in_data(path):
+    return path == "data" or path.startswith("data/")
+
 for t in tars:
     with tarfile.open(t) as tf:
         for m in tf:
@@ -458,13 +464,18 @@ for t in tars:
             norm = posixpath.normpath(name)
             if ".." in name.split("/") or not inside(norm):
                 stop(f"{t}: member {m.name!r} leaves the target folder")
+            if not in_data(norm):
+                stop(f"{t}: member {m.name!r} is outside data/")
             if m.issym() or m.islnk():
                 link = m.linkname.replace("\\", "/")
                 if link.startswith("/") or (len(link) > 1 and link[1] == ":"):
                     stop(f"{t}: link {m.name!r} points to an absolute path")
                 base = posixpath.dirname(norm) if m.issym() else ""
-                if not inside(posixpath.normpath(posixpath.join(base, link))):
+                dest = posixpath.normpath(posixpath.join(base, link))
+                if not inside(dest):
                     stop(f"{t}: link {m.name!r} points outside the target folder")
+                if not in_data(dest):
+                    stop(f"{t}: link {m.name!r} points outside data/")
             elif not (m.isreg() or m.isdir()):
                 stop(f"{t}: member {m.name!r} is a device or other special file")
             real = os.path.realpath(norm)

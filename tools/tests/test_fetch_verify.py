@@ -97,9 +97,17 @@ def test_a_good_archive_unpacks_as_before(tmp_path):
     ([("data/d", "sym", "."), ("data/d/e", "sym", ".."),
       ("data/d/e/outside.txt", "file", b"x")], "sits under a link"),
     ([("data/in", "sym", "sub"), ("data/in/ok.gz", "file", b"x")], "sits under a link"),
+    # Inside the checkout but not in data/: the sums come with the archive and
+    # would not catch these.
+    ([("data/ok.gz", "file", b"fine"), (".git/hooks/post-commit", "file", b"#!/bin/sh\n")], "outside data/"),
+    ([("tools/new-algo-repo.sh", "file", b"#!/bin/sh\n")], "outside data/"),
+    ([("database/x.gz", "file", b"x")], "outside data/"),
+    ([("data/up", "sym", "../tools")], "points outside data/"),
+    ([("data/h", "hard", ".git/config")], "points outside data/"),
 ], ids=["dotdot", "absolute", "inner-dotdot", "symlink-up-then-file", "symlink-abs",
         "hardlink-out", "device-after-good-member", "fifo", "link-chain-out",
-        "file-under-inside-link"])
+        "file-under-inside-link", "git-hook", "over-a-tracked-file", "data-prefix-lookalike",
+        "symlink-to-sibling", "hardlink-to-git-config"])
 def test_a_hostile_archive_is_refused_whole_and_nothing_is_written(tmp_path, members, why):
     r, target = _run(tmp_path, _tar(members))
     assert r.returncode == 1
