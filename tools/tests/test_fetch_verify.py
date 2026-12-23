@@ -93,8 +93,13 @@ def test_a_good_archive_unpacks_as_before(tmp_path):
     ([("data/hard", "hard", "../../x")], "points outside"),
     ([("data/ok.gz", "file", b"fine"), ("data/dev", "dev", "")], "special"),
     ([("data/pipe", "fifo", "")], "special"),
+    # Each link alone stays inside; together "data/d/e" is the folder above.
+    ([("data/d", "sym", "."), ("data/d/e", "sym", ".."),
+      ("data/d/e/outside.txt", "file", b"x")], "sits under a link"),
+    ([("data/in", "sym", "sub"), ("data/in/ok.gz", "file", b"x")], "sits under a link"),
 ], ids=["dotdot", "absolute", "inner-dotdot", "symlink-up-then-file", "symlink-abs",
-        "hardlink-out", "device-after-good-member", "fifo"])
+        "hardlink-out", "device-after-good-member", "fifo", "link-chain-out",
+        "file-under-inside-link"])
 def test_a_hostile_archive_is_refused_whole_and_nothing_is_written(tmp_path, members, why):
     r, target = _run(tmp_path, _tar(members))
     assert r.returncode == 1

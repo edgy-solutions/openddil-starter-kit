@@ -470,6 +470,22 @@ for t in tars:
             real = os.path.realpath(norm)
             if os.path.commonpath([real, os.path.realpath(".")]) != os.path.realpath("."):
                 stop(f"{t}: member {m.name!r} resolves outside the target folder")
+
+# No member may sit under a link the archives themselves create: a chain of
+# links can each look harmless and still lead out of the folder.
+links, seen = set(), []
+for t in tars:
+    with tarfile.open(t) as tf:
+        for m in tf:
+            norm = posixpath.normpath(m.name.replace("\\", "/"))
+            seen.append((t, m.name, norm))
+            if m.issym() or m.islnk():
+                links.add(norm)
+for t, raw, norm in seen:
+    parts = norm.split("/")
+    for i in range(1, len(parts)):
+        if "/".join(parts[:i]) in links:
+            stop(f"{t}: member {raw!r} sits under a link in the archive")
 PY
   for t in "${tars[@]}"; do tar -xf "$t"; done
   if [ "$sums" != SHA256SUMS ]; then cp "$sums" SHA256SUMS.recording; sums=SHA256SUMS.recording; fi
